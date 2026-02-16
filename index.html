@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Car Avoidance Game</title>
+<style>
+  body {
+    margin: 0;
+    background: #fff;
+    overflow: hidden;
+    font-family: Arial, sans-serif;
+  }
+  canvas {
+    display: block;
+    margin: 0 auto;
+    background: #f0f0f0;
+  }
+  #score {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    font-size: 20px;
+    font-weight: bold;
+    color: #000;
+  }
+  #gameOver {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 40px;
+    color: red;
+    display: none;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div id="score">Score: 0</div>
+<canvas id="gameCanvas" width="600" height="800"></canvas>
+<div id="gameOver">Game Over!<br/>Final Score: <span id="finalScore"></span></div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const scoreDiv = document.getElementById('score');
+const gameOverDiv = document.getElementById('gameOver');
+const finalScoreSpan = document.getElementById('finalScore');
+
+let gameOver = false;
+let score = 0;
+let obstacles = [];
+let obstacleFrequency = 90; // frames
+let frameCount = 0;
+
+const player = {
+  x: canvas.width/2 - 25,
+  y: canvas.height - 120,
+  width: 50,
+  height: 100,
+  dx: 0,
+  speed: 10
+};
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft') {
+    player.dx = -player.speed;
+  } else if (e.key === 'ArrowRight') {
+    player.dx = player.speed;
+  }
+});
+
+document.addEventListener('keyup', (e) => {
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    player.dx = 0;
+  }
+});
+
+function createObstacle() {
+  const width = 50;
+  const height = 100;
+  const x = Math.random() * (canvas.width - width);
+  const y = -height;
+  return { x, y, width, height, speed: 10 };
+}
+
+function update() {
+  if (gameOver) return;
+
+  frameCount++;
+  if (frameCount % obstacleFrequency === 0) {
+    obstacles.push(createObstacle());
+  }
+
+  // Move player
+  player.x += player.dx;
+  if (player.x < 0) player.x = 0;
+  if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
+
+  // Move obstacles
+  obstacles.forEach((obs, index) => {
+    obs.y += obs.speed;
+    if (obs.y > canvas.height) {
+      obstacles.splice(index, 1);
+      score++;
+      scoreDiv.textContent = "Score: " + score;
+    }
+  });
+
+  // Check collisions
+  for (let obs of obstacles) {
+    if (
+      player.x < obs.x + obs.width &&
+      player.x + player.width > obs.x &&
+      player.y < obs.y + obs.height &&
+      player.y + player.height > obs.y
+    ) {
+      endGame();
+    }
+  }
+}
+
+function endGame() {
+  gameOver = true;
+  document.getElementById('finalScore').textContent = score;
+  document.getElementById('gameOver').style.display = 'block';
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  // Draw player
+  ctx.fillStyle = 'blue';
+  ctx.fillRect(player.x, player.y, player.width, player.height);
+  // Draw obstacles
+  ctx.fillStyle = 'red';
+  obstacles.forEach(obs => {
+    ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+  });
+}
+
+function loop() {
+  update();
+  draw();
+  if (!gameOver) {
+    requestAnimationFrame(loop);
+  }
+}
+
+loop();
+</script>
+</body>
+</html>
